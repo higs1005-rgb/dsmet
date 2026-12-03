@@ -1,0 +1,1065 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>대신계산기</title>
+<style>
+  :root {
+    --bg:#0f1f35; --surface:#162844; --surface2:#1e3556;
+    --accent:#4a9eff; --accent2:#f0a500; --accent3:#2ecc71;
+    --text:#e8f0fe; --text2:#8aaec8; --border:#2a4a6a;
+    --warning:#f39c12; --radius:10px;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  body{background:var(--bg);color:var(--text);font-family:'Segoe UI',-apple-system,sans-serif;font-size:14px;min-height:100vh;padding-bottom:24px;}
+
+  /* Header */
+  .header{background:linear-gradient(135deg,#0a1628,#162844);padding:16px 16px 12px;border-bottom:2px solid var(--accent);position:sticky;top:0;z-index:100;}
+  .header-top{display:flex;align-items:center;gap:10px;}
+  .header-icon{font-size:22px;}
+  .header-title{font-size:18px;font-weight:700;color:var(--accent);letter-spacing:1px;}
+  .header-sub{font-size:10px;color:var(--text2);letter-spacing:2px;margin-top:1px;}
+
+  /* Tab Bar */
+  .tab-bar{display:flex;background:var(--surface);border-bottom:1px solid var(--border);overflow-x:auto;}
+  .tab-bar::-webkit-scrollbar{display:none;}
+  .tab-btn{flex:1;min-width:0;padding:9px 4px;background:none;border:none;color:var(--text2);font-size:11px;cursor:pointer;border-bottom:2px solid transparent;transition:all 0.2s;display:flex;flex-direction:column;align-items:center;gap:3px;white-space:nowrap;}
+  .tab-btn.active{color:var(--accent);border-bottom-color:var(--accent);}
+  .tab-btn .tab-icon{font-size:15px;}
+
+  /* Pages */
+  .page{display:none;padding:14px;}
+  .page.active{display:block;}
+
+  /* Section label */
+  .section-label{font-size:11px;color:var(--text2);text-transform:uppercase;letter-spacing:1.5px;margin-bottom:8px;display:flex;align-items:center;gap:6px;}
+  .section-label::before{content:'';display:block;width:3px;height:12px;background:var(--accent);border-radius:2px;}
+
+  /* Shape grid */
+  .shape-grid{display:grid;gap:6px;margin-bottom:16px;}
+  .shape-grid-5{grid-template-columns:repeat(5,1fr);}
+  .shape-grid-4{grid-template-columns:repeat(4,1fr);}
+  .shape-grid-2{grid-template-columns:repeat(2,1fr);}
+  .shape-btn{background:var(--surface);border:1.5px solid var(--border);border-radius:var(--radius);padding:8px 4px;cursor:pointer;text-align:center;transition:all 0.2s;display:flex;flex-direction:column;align-items:center;gap:4px;}
+  .shape-btn.active{border-color:var(--accent);background:rgba(74,158,255,0.12);}
+  .shape-btn .shape-icon{font-size:18px;}
+  .shape-btn .shape-name{font-size:10px;color:var(--text2);}
+  .shape-btn.active .shape-name{color:var(--accent);}
+
+  /* Mode toggle */
+  .mode-toggle{display:flex;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:3px;margin-bottom:16px;gap:3px;}
+  .mode-btn{flex:1;padding:8px;background:none;border:none;border-radius:7px;color:var(--text2);font-size:12px;cursor:pointer;transition:all 0.2s;}
+  .mode-btn.active{background:var(--accent);color:#fff;font-weight:600;}
+
+  /* Input */
+  .input-group{margin-bottom:12px;}
+  .input-label{font-size:11px;color:var(--text2);margin-bottom:5px;display:flex;justify-content:space-between;}
+  .input-unit{color:var(--accent2);font-size:10px;}
+  .input-row{display:flex;gap:8px;}
+  .input-field{flex:1;background:var(--surface);border:1.5px solid var(--border);border-radius:8px;padding:10px 12px;color:var(--text);font-size:15px;outline:none;transition:border-color 0.2s;-webkit-appearance:none;}
+  .input-field:focus{border-color:var(--accent);}
+  .input-field::placeholder{color:#3a5a7a;font-size:13px;}
+  .input-addon{background:var(--surface2);border:1.5px solid var(--border);border-radius:8px;padding:10px 10px;color:var(--text2);font-size:12px;display:flex;align-items:center;white-space:nowrap;}
+
+  /* Material */
+  .material-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-bottom:12px;}
+  .material-btn{background:var(--surface);border:1.5px solid var(--border);border-radius:8px;padding:9px 10px;cursor:pointer;transition:all 0.2s;display:flex;justify-content:space-between;align-items:center;}
+  .material-btn.active{border-color:var(--accent);background:rgba(74,158,255,0.1);}
+  .material-name{font-size:12px;color:var(--text);}
+  .material-density{font-size:10px;color:var(--text2);}
+  .material-btn.active .material-density{color:var(--accent);}
+  .custom-density{display:none;margin-bottom:12px;}
+  .custom-density.show{display:block;}
+
+  /* Quantity */
+  .qty-row{display:flex;gap:8px;align-items:center;margin-bottom:12px;}
+  .qty-label{font-size:12px;color:var(--text2);white-space:nowrap;}
+  .qty-stepper{display:flex;border:1.5px solid var(--border);border-radius:8px;overflow:hidden;background:var(--surface);}
+  .qty-btn{background:none;border:none;color:var(--accent);font-size:18px;padding:6px 14px;cursor:pointer;font-weight:bold;}
+  .qty-display{padding:6px 16px;font-size:15px;color:var(--text);min-width:40px;text-align:center;border-left:1px solid var(--border);border-right:1px solid var(--border);background:var(--surface2);}
+
+  /* Result card */
+  .result-card{background:linear-gradient(135deg,var(--surface2),var(--surface));border:1.5px solid var(--border);border-radius:var(--radius);padding:16px;margin-top:4px;}
+  .result-card.has-result{border-color:var(--accent);}
+  .result-main{display:flex;align-items:baseline;gap:8px;margin-bottom:10px;flex-wrap:wrap;}
+  .result-value{font-size:32px;font-weight:700;color:var(--accent);}
+  .result-unit{font-size:16px;color:var(--text2);}
+  .result-rows{display:flex;flex-direction:column;gap:5px;}
+  .result-row{display:flex;justify-content:space-between;align-items:center;}
+  .result-key{font-size:11px;color:var(--text2);}
+  .result-val{font-size:12px;color:var(--text);font-weight:500;text-align:right;max-width:60%;}
+  .result-placeholder{text-align:center;padding:12px 0;color:var(--text2);font-size:13px;line-height:1.8;}
+  .result-note{margin-top:10px;padding-top:10px;border-top:1px solid var(--border);font-size:10px;color:#4a6a8a;text-align:center;}
+
+  /* Divider */
+  .divider{height:1px;background:var(--border);margin:14px 0;}
+
+  /* Formula box */
+  .formula-display{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:12px;margin-bottom:14px;font-size:12px;color:var(--text2);text-align:center;line-height:1.8;}
+  .formula-display .formula{font-size:15px;color:var(--accent);font-family:monospace;}
+
+  /* Warning */
+  .warning-box{background:rgba(243,156,18,0.1);border:1px solid var(--warning);border-radius:8px;padding:10px 12px;margin-bottom:12px;font-size:11px;color:var(--warning);display:flex;gap:8px;align-items:center;}
+
+  /* Copy btn */
+  .copy-btn{background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:5px 10px;font-size:10px;color:var(--text2);cursor:pointer;margin-top:8px;float:right;}
+  .copy-btn:active{background:var(--accent);color:#fff;}
+
+  /* ── 경도 환산 전용 ── */
+  .hardness-input-row{display:flex;gap:8px;align-items:stretch;margin-bottom:10px;}
+  .hardness-label-box{width:48px;background:var(--surface2);border:1.5px solid var(--border);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:var(--accent2);}
+  .hardness-table{width:100%;border-collapse:collapse;margin-top:8px;}
+  .hardness-table th{background:var(--surface2);color:var(--text2);font-size:11px;padding:8px 6px;text-align:center;border-bottom:1px solid var(--border);}
+  .hardness-table td{padding:9px 6px;text-align:center;font-size:13px;border-bottom:1px solid rgba(42,74,106,0.5);}
+  .hardness-table tr:last-child td{border-bottom:none;}
+  .hardness-table .val-cell{color:var(--accent);font-weight:600;font-size:14px;}
+  .hardness-table .source-row td{background:rgba(74,158,255,0.08);}
+  .hardness-range{font-size:10px;color:var(--text2);text-align:center;margin-top:6px;}
+
+  /* ── 부피 계산 전용 ── */
+  .vol-shape-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:16px;}
+  .vol-result-extra{margin-top:10px;padding-top:10px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:5px;}
+
+  /* scroll */
+  html{scroll-behavior:smooth;}
+  ::-webkit-scrollbar{width:4px;}
+  ::-webkit-scrollbar-track{background:transparent;}
+  ::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px;}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-top">
+    <span class="header-icon">🏭</span>
+    <div>
+      <div class="header-title">대신계산기</div>
+      <div class="header-sub">FIELD CALCULATOR v2.1</div>
+    </div>
+  </div>
+</div>
+
+<div class="tab-bar">
+  <button class="tab-btn active" onclick="switchTab('rollc')"><span class="tab-icon">◺</span>롤 C값</button>
+  <button class="tab-btn" onclick="switchTab('weight')"><span class="tab-icon">⚖️</span>금속무게</button>
+  <button class="tab-btn" onclick="switchTab('hardness')"><span class="tab-icon">💎</span>경도환산</button>
+  <button class="tab-btn" onclick="switchTab('volume')"><span class="tab-icon">📦</span>부피계산</button>
+</div>
+
+<!-- ═══════════════════════════════════════
+     탭1: 금속 무게
+═══════════════════════════════════════ -->
+<div id="page-weight" class="page">
+  <div class="section-label">형상 선택</div>
+  <div class="shape-grid shape-grid-5">
+    <div class="shape-btn active" onclick="selectShape('square_bar',this)"><span class="shape-icon">▬</span><span class="shape-name">각봉</span></div>
+    <div class="shape-btn" onclick="selectShape('round_bar',this)"><span class="shape-icon">●</span><span class="shape-name">환봉</span></div>
+    <div class="shape-btn" onclick="selectShape('pipe',this)"><span class="shape-icon">◎</span><span class="shape-name">파이프</span></div>
+    <div class="shape-btn" onclick="selectShape('sq_pipe',this)"><span class="shape-icon">▣</span><span class="shape-name">각파이프</span></div>
+    <div class="shape-btn" onclick="selectShape('plate',this)"><span class="shape-icon">▭</span><span class="shape-name">철판</span></div>
+  </div>
+
+  <div class="mode-toggle">
+    <button class="mode-btn active" onclick="switchMode('weight',this)">⚖️ 무게 계산</button>
+    <button class="mode-btn" onclick="switchMode('length',this)">📏 길이 역산</button>
+  </div>
+
+  <div id="dim-hint" class="section-label">치수와 재질 입력 → 무게 계산</div>
+
+  <div id="dims-square_bar" class="dims-section">
+    <div class="input-group"><div class="input-label"><span>가로 (A)</span><span class="input-unit">mm</span></div><div class="input-row"><input class="input-field" type="number" id="sq_A" placeholder="예: 50" inputmode="decimal" oninput="autoCalc()"><span class="input-addon">mm</span></div></div>
+    <div class="input-group"><div class="input-label"><span>세로 (B)</span><span class="input-unit">mm</span></div><div class="input-row"><input class="input-field" type="number" id="sq_B" placeholder="예: 50" inputmode="decimal" oninput="autoCalc()"><span class="input-addon">mm</span></div></div>
+  </div>
+  <div id="dims-round_bar" class="dims-section" style="display:none">
+    <div class="input-group"><div class="input-label"><span>직경 (D)</span><span class="input-unit">mm</span></div><div class="input-row"><input class="input-field" type="number" id="rb_D" placeholder="예: 50" inputmode="decimal" oninput="autoCalc()"><span class="input-addon">mm</span></div></div>
+  </div>
+  <div id="dims-pipe" class="dims-section" style="display:none">
+    <div class="input-group"><div class="input-label"><span>외경 (OD)</span><span class="input-unit">mm</span></div><div class="input-row"><input class="input-field" type="number" id="pipe_OD" placeholder="예: 60.5" inputmode="decimal" oninput="autoCalc()"><span class="input-addon">mm</span></div></div>
+    <div class="input-group"><div class="input-label"><span>내경 (ID)</span><span class="input-unit">mm</span></div><div class="input-row"><input class="input-field" type="number" id="pipe_ID" placeholder="예: 52.5" inputmode="decimal" oninput="autoCalc()"><span class="input-addon">mm</span></div></div>
+  </div>
+  <div id="dims-sq_pipe" class="dims-section" style="display:none">
+    <div class="input-group"><div class="input-label"><span>가로 (A)</span><span class="input-unit">mm</span></div><div class="input-row"><input class="input-field" type="number" id="sqp_A" placeholder="예: 100" inputmode="decimal" oninput="autoCalc()"><span class="input-addon">mm</span></div></div>
+    <div class="input-group"><div class="input-label"><span>세로 (B)</span><span class="input-unit">mm</span></div><div class="input-row"><input class="input-field" type="number" id="sqp_B" placeholder="예: 50" inputmode="decimal" oninput="autoCalc()"><span class="input-addon">mm</span></div></div>
+    <div class="input-group"><div class="input-label"><span>두께 (T)</span><span class="input-unit">mm</span></div><div class="input-row"><input class="input-field" type="number" id="sqp_T" placeholder="예: 3.2" inputmode="decimal" oninput="autoCalc()"><span class="input-addon">mm</span></div></div>
+  </div>
+  <div id="dims-plate" class="dims-section" style="display:none">
+    <div class="input-group"><div class="input-label"><span>가로 (A)</span><span class="input-unit">mm</span></div><div class="input-row"><input class="input-field" type="number" id="pl_A" placeholder="예: 1000" inputmode="decimal" oninput="autoCalc()"><span class="input-addon">mm</span></div></div>
+    <div class="input-group"><div class="input-label"><span>세로 (B)</span><span class="input-unit">mm</span></div><div class="input-row"><input class="input-field" type="number" id="pl_B" placeholder="예: 2000" inputmode="decimal" oninput="autoCalc()"><span class="input-addon">mm</span></div></div>
+    <div class="input-group"><div class="input-label"><span>두께 (T)</span><span class="input-unit">mm</span></div><div class="input-row"><input class="input-field" type="number" id="pl_T" placeholder="예: 9" inputmode="decimal" oninput="autoCalc()"><span class="input-addon">mm</span></div></div>
+  </div>
+
+  <div id="target-weight-section" style="display:none">
+    <div class="divider"></div>
+    <div class="section-label">▼ 목표 무게 입력</div>
+    <div class="input-group"><div class="input-label"><span>목표 무게</span><span class="input-unit">kg</span></div><div class="input-row"><input class="input-field" type="number" id="target_kg" placeholder="예: 100" inputmode="decimal" oninput="autoCalc()"><span class="input-addon">kg</span></div></div>
+  </div>
+  <div id="length-section">
+    <div class="input-group"><div class="input-label"><span>길이 (L)</span><span class="input-unit">mm</span></div><div class="input-row"><input class="input-field" type="number" id="length_L" placeholder="예: 6000" inputmode="decimal" oninput="autoCalc()"><span class="input-addon">mm</span></div></div>
+  </div>
+
+  <div class="divider"></div>
+  <div class="section-label">재질 선택</div>
+  <div class="material-grid">
+    <div class="material-btn active" onclick="selectMaterial('steel',this)"><span class="material-name">일반강 / 철</span><span class="material-density">7.85 g/cm³</span></div>
+    <div class="material-btn" onclick="selectMaterial('sus',this)"><span class="material-name">스테인리스</span><span class="material-density">7.93 g/cm³</span></div>
+    <div class="material-btn" onclick="selectMaterial('al',this)"><span class="material-name">알루미늄</span><span class="material-density">2.70 g/cm³</span></div>
+    <div class="material-btn" onclick="selectMaterial('cu',this)"><span class="material-name">구리</span><span class="material-density">8.96 g/cm³</span></div>
+    <div class="material-btn" onclick="selectMaterial('brass',this)"><span class="material-name">황동</span><span class="material-density">8.50 g/cm³</span></div>
+    <div class="material-btn" onclick="selectMaterial('custom',this)"><span class="material-name">직접 입력</span><span class="material-density">밀도 직접 입력</span></div>
+  </div>
+  <div class="custom-density" id="custom-density-box">
+    <div class="input-group"><div class="input-label"><span>밀도</span><span class="input-unit">g/cm³</span></div><div class="input-row"><input class="input-field" type="number" id="custom_density" placeholder="예: 7.85" inputmode="decimal" step="0.01" oninput="autoCalc()"><span class="input-addon">g/cm³</span></div></div>
+  </div>
+  <div class="divider"></div>
+  <div class="qty-row">
+    <span class="qty-label">수량</span>
+    <div class="qty-stepper">
+      <button class="qty-btn" onclick="changeQty(-1)">−</button>
+      <div class="qty-display" id="qty-display">1</div>
+      <button class="qty-btn" onclick="changeQty(1)">+</button>
+    </div>
+    <span class="qty-label">개</span>
+  </div>
+  <div class="result-card" id="result-card">
+    <div class="result-placeholder" id="result-placeholder">치수와 재질을 입력하면<br>자동 계산됩니다</div>
+    <div id="result-content" style="display:none">
+      <div class="result-main"><span class="result-value" id="res-main-value">—</span><span class="result-unit" id="res-main-unit">kg</span></div>
+      <div class="result-rows">
+        <div class="result-row"><span class="result-key">단중 (1개)</span><span class="result-val" id="res-unit-weight">—</span></div>
+        <div class="result-row"><span class="result-key">단면적</span><span class="result-val" id="res-area">—</span></div>
+        <div class="result-row"><span class="result-key">치수 / 수량</span><span class="result-val" id="res-length-qty">—</span></div>
+        <div class="result-row"><span class="result-key">재질 밀도</span><span class="result-val" id="res-density">—</span></div>
+      </div>
+      <button class="copy-btn" onclick="copyResult()">📋 복사</button>
+    </div>
+    <div class="result-note">이론 무게 기준 · 실제 무게는 공차에 따라 다를 수 있음</div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════
+     탭2: 롤 C값 (새 버전)
+═══════════════════════════════════════ -->
+<div id="page-rollc" class="page active">
+  <!-- 서브 탭 -->
+  <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:5px;background:#1e3556;border:1px solid var(--border);border-radius:10px;padding:4px;margin-bottom:14px;">
+    <button id="rc-tab-taper1" class="rc-tab-btn active" onclick="rcSwitchTab('taper1')" style="padding:10px 4px;border:none;border-radius:7px;background:var(--accent);color:#fff;font-size:11px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;transition:all 0.2s;"><span style="font-size:15px">◺</span>1단 테이퍼</button>
+    <button id="rc-tab-taper2" class="rc-tab-btn" onclick="rcSwitchTab('taper2')" style="padding:10px 4px;border:none;border-radius:7px;background:none;color:var(--text2);font-size:11px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;transition:all 0.2s;"><span style="font-size:15px">◿</span>2단 테이퍼</button>
+    <button id="rc-tab-radial" class="rc-tab-btn" onclick="rcSwitchTab('radial')" style="padding:10px 4px;border:none;border-radius:7px;background:none;color:var(--text2);font-size:11px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;transition:all 0.2s;"><span style="font-size:15px">⌒</span>레디얼</button>
+    <button id="rc-tab-radius" class="rc-tab-btn" onclick="rcSwitchTab('radius')" style="padding:10px 4px;border:none;border-radius:7px;background:none;color:var(--text2);font-size:11px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;transition:all 0.2s;"><span style="font-size:15px">↔</span>반지름</button>
+  </div>
+
+  <!-- 입력 카드 -->
+  <div id="rc-main-card" style="background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:12px;"></div>
+
+  <!-- 오류 -->
+  <div id="rc-err-msg" style="color:#f39c12;font-size:13px;margin-bottom:8px;display:none;">⚠ 모든 값을 올바르게 입력해 주세요.</div>
+
+  <!-- 결과 카드 -->
+  <div id="rc-result-card" style="background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:16px;display:none;"></div>
+</div>
+
+<!-- ═══════════════════════════════════════
+     탭3: 경도 환산
+═══════════════════════════════════════ -->
+<div id="page-hardness" class="page">
+  <div class="section-label">기준 경도 입력</div>
+  <p style="font-size:11px;color:var(--text2);margin-bottom:14px;line-height:1.7;">
+    하나의 경도값을 입력하면 나머지 단위로 자동 환산됩니다.<br>
+    환산표는 ASTM E140 기준 (탄소강·합금강 기준)입니다.
+  </p>
+
+  <div class="hardness-input-row">
+    <div class="hardness-label-box">HRC</div>
+    <div style="flex:1"><input class="input-field" type="number" id="h_hrc" placeholder="20 ~ 68" inputmode="decimal" step="0.1" oninput="calcHardness('hrc')"></div>
+  </div>
+  <div class="hardness-input-row">
+    <div class="hardness-label-box">HRB</div>
+    <div style="flex:1"><input class="input-field" type="number" id="h_hrb" placeholder="41 ~ 100" inputmode="decimal" step="0.1" oninput="calcHardness('hrb')"></div>
+  </div>
+  <div class="hardness-input-row">
+    <div class="hardness-label-box">HB</div>
+    <div style="flex:1"><input class="input-field" type="number" id="h_hb" placeholder="95 ~ 739" inputmode="decimal" step="1" oninput="calcHardness('hb')"></div>
+  </div>
+  <div class="hardness-input-row">
+    <div class="hardness-label-box">HV</div>
+    <div style="flex:1"><input class="input-field" type="number" id="h_hv" placeholder="94 ~ 940" inputmode="decimal" step="1" oninput="calcHardness('hv')"></div>
+  </div>
+  <div class="hardness-input-row">
+    <div class="hardness-label-box">HS</div>
+    <div style="flex:1"><input class="input-field" type="number" id="h_hs" placeholder="20 ~ 97" inputmode="decimal" step="0.1" oninput="calcHardness('hs')"></div>
+  </div>
+
+  <div class="divider"></div>
+
+  <div class="result-card" id="hardness-result-card">
+    <div class="result-placeholder" id="hardness-placeholder">경도값을 입력하면<br>자동으로 환산됩니다</div>
+    <div id="hardness-result-content" style="display:none">
+      <div class="result-main">
+        <span class="result-value" id="h-source-val">—</span>
+        <span class="result-unit" id="h-source-unit">HRC</span>
+        <span style="font-size:12px;color:var(--text2);">기준</span>
+      </div>
+      <table class="hardness-table" id="hardness-table">
+        <thead><tr><th>단위</th><th>환산값</th><th>범위</th><th>강도 기준</th></tr></thead>
+        <tbody id="hardness-tbody"></tbody>
+      </table>
+      <div class="hardness-range" id="h-approx-note">※ ASTM E140 근사 환산 · 재질·처리 방법에 따라 차이 있음</div>
+      <button class="copy-btn" onclick="copyHardness()">📋 복사</button>
+    </div>
+  </div>
+  <div id="hardness-warning" class="warning-box" style="display:none;margin-top:10px">
+    <span>⚠</span><span id="hardness-warning-text">입력값이 유효 범위를 벗어났습니다.</span>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════
+     탭4: 부피 계산
+═══════════════════════════════════════ -->
+<div id="page-volume" class="page">
+  <div class="section-label">형상 선택</div>
+  <div class="shape-grid shape-grid-4 vol-shape-grid">
+    <div class="shape-btn active" onclick="selectVolShape('cylinder',this)"><span class="shape-icon">🔵</span><span class="shape-name">원기둥</span></div>
+    <div class="shape-btn" onclick="selectVolShape('box',this)"><span class="shape-icon">📦</span><span class="shape-name">직육면체</span></div>
+    <div class="shape-btn" onclick="selectVolShape('sphere',this)"><span class="shape-icon">🌐</span><span class="shape-name">구(球)</span></div>
+    <div class="shape-btn" onclick="selectVolShape('cone',this)"><span class="shape-icon">🔺</span><span class="shape-name">원뿔</span></div>
+  </div>
+
+  <!-- 원기둥 -->
+  <div id="vol-dims-cylinder">
+    <div class="formula-display"><div>V = π/4 × D² × H</div><div class="formula" id="vf-cylinder">V = —</div></div>
+    <div class="input-group"><div class="input-label"><span>직경 (D)</span><span class="input-unit">mm</span></div><div class="input-row"><input class="input-field" type="number" id="vc_D" placeholder="예: 100" inputmode="decimal" oninput="calcVolume()"><span class="input-addon">mm</span></div></div>
+    <div class="input-group"><div class="input-label"><span>높이 / 길이 (H)</span><span class="input-unit">mm</span></div><div class="input-row"><input class="input-field" type="number" id="vc_H" placeholder="예: 200" inputmode="decimal" oninput="calcVolume()"><span class="input-addon">mm</span></div></div>
+    <div class="input-group"><div class="input-label"><span>내경 (선택, 파이프)</span><span class="input-unit">mm</span></div><div class="input-row"><input class="input-field" type="number" id="vc_ID" placeholder="비워두면 속찬 원기둥" inputmode="decimal" oninput="calcVolume()"><span class="input-addon">mm</span></div></div>
+  </div>
+
+  <!-- 직육면체 -->
+  <div id="vol-dims-box" style="display:none">
+    <div class="formula-display"><div>V = A × B × C</div><div class="formula" id="vf-box">V = —</div></div>
+    <div class="input-group"><div class="input-label"><span>가로 (A)</span><span class="input-unit">mm</span></div><div class="input-row"><input class="input-field" type="number" id="vb_A" placeholder="예: 100" inputmode="decimal" oninput="calcVolume()"><span class="input-addon">mm</span></div></div>
+    <div class="input-group"><div class="input-label"><span>세로 (B)</span><span class="input-unit">mm</span></div><div class="input-row"><input class="input-field" type="number" id="vb_B" placeholder="예: 50" inputmode="decimal" oninput="calcVolume()"><span class="input-addon">mm</span></div></div>
+    <div class="input-group"><div class="input-label"><span>높이 (C)</span><span class="input-unit">mm</span></div><div class="input-row"><input class="input-field" type="number" id="vb_C" placeholder="예: 30" inputmode="decimal" oninput="calcVolume()"><span class="input-addon">mm</span></div></div>
+  </div>
+
+  <!-- 구 -->
+  <div id="vol-dims-sphere" style="display:none">
+    <div class="formula-display"><div>V = (4/3) × π × r³</div><div class="formula" id="vf-sphere">V = —</div></div>
+    <div class="input-group"><div class="input-label"><span>직경 (D)</span><span class="input-unit">mm</span></div><div class="input-row"><input class="input-field" type="number" id="vs_D" placeholder="예: 50" inputmode="decimal" oninput="calcVolume()"><span class="input-addon">mm</span></div></div>
+  </div>
+
+  <!-- 원뿔 -->
+  <div id="vol-dims-cone" style="display:none">
+    <div class="formula-display"><div>V = (1/3) × π/4 × D² × H</div><div class="formula" id="vf-cone">V = —</div></div>
+    <div class="input-group"><div class="input-label"><span>밑면 직경 (D)</span><span class="input-unit">mm</span></div><div class="input-row"><input class="input-field" type="number" id="vco_D" placeholder="예: 100" inputmode="decimal" oninput="calcVolume()"><span class="input-addon">mm</span></div></div>
+    <div class="input-group"><div class="input-label"><span>높이 (H)</span><span class="input-unit">mm</span></div><div class="input-row"><input class="input-field" type="number" id="vco_H" placeholder="예: 150" inputmode="decimal" oninput="calcVolume()"><span class="input-addon">mm</span></div></div>
+  </div>
+
+  <div class="divider"></div>
+  <div class="section-label">수량</div>
+  <div class="qty-row">
+    <div class="qty-stepper">
+      <button class="qty-btn" onclick="changeVolQty(-1)">−</button>
+      <div class="qty-display" id="vol-qty-display">1</div>
+      <button class="qty-btn" onclick="changeVolQty(1)">+</button>
+    </div>
+    <span class="qty-label">개</span>
+  </div>
+
+  <div class="result-card" id="vol-result-card">
+    <div class="result-placeholder" id="vol-result-placeholder">치수를 입력하면<br>자동 계산됩니다</div>
+    <div id="vol-result-content" style="display:none">
+      <div class="result-main">
+        <span class="result-value" id="vol-res-main">—</span>
+        <span class="result-unit" id="vol-res-unit">cm³</span>
+      </div>
+      <div class="result-rows">
+        <div class="result-row"><span class="result-key">단위 부피 (1개)</span><span class="result-val" id="vol-res-single">—</span></div>
+        <div class="result-row"><span class="result-key">mm³</span><span class="result-val" id="vol-res-mm3">—</span></div>
+        <div class="result-row"><span class="result-key">cm³ (cc)</span><span class="result-val" id="vol-res-cm3">—</span></div>
+        <div class="result-row"><span class="result-key">L (리터)</span><span class="result-val" id="vol-res-liter">—</span></div>
+        <div class="result-row"><span class="result-key">m³</span><span class="result-val" id="vol-res-m3">—</span></div>
+      </div>
+      <button class="copy-btn" onclick="copyVolResult()">📋 복사</button>
+    </div>
+    <div class="result-note">수학적 이론값 기준</div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════
+     JavaScript
+═══════════════════════════════════════ -->
+<script>
+// ── 탭 전환 ──────────────────────────────
+function switchTab(tab) {
+  const tabs = ['rollc','weight','hardness','volume'];
+  document.querySelectorAll('.tab-btn').forEach((b,i)=>b.classList.toggle('active', tabs[i]===tab));
+  tabs.forEach(t=>{
+    const p = document.getElementById('page-'+t);
+    if(p) p.classList.toggle('active', t===tab);
+  });
+  if(tab==='rollc' && document.getElementById('rc-main-card')) rcRenderCard();
+}
+
+// ═══════════════════════════════════════
+// 탭1: 금속 무게
+// ═══════════════════════════════════════
+let currentShape='square_bar', currentMode='weight', currentMaterial='steel', quantity=1;
+const densities={steel:7.85,sus:7.93,al:2.70,cu:8.96,brass:8.50};
+
+function selectShape(shape,el){
+  currentShape=shape;
+  document.querySelectorAll('#page-weight .shape-btn').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+  document.querySelectorAll('.dims-section').forEach(d=>d.style.display='none');
+  document.getElementById('dims-'+shape).style.display='block';
+  autoCalc();
+}
+function switchMode(mode,el){
+  currentMode=mode;
+  document.querySelectorAll('.mode-btn').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+  const isLen=mode==='length';
+  document.getElementById('target-weight-section').style.display=isLen?'block':'none';
+  document.getElementById('length-section').style.display=isLen?'none':'block';
+  document.getElementById('dim-hint').textContent=isLen?'치수와 재질 입력 → 길이 역산':'치수와 재질 입력 → 무게 계산';
+  autoCalc();
+}
+function selectMaterial(mat,el){
+  currentMaterial=mat;
+  document.querySelectorAll('.material-btn').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('custom-density-box').classList.toggle('show',mat==='custom');
+  autoCalc();
+}
+function changeQty(d){quantity=Math.max(1,Math.min(9999,quantity+d));document.getElementById('qty-display').textContent=quantity;autoCalc();}
+
+function getCrossSection(){
+  const v=id=>parseFloat(document.getElementById(id).value);
+  switch(currentShape){
+    case 'square_bar':{const A=v('sq_A'),B=v('sq_B');if(!A||!B)return null;return{area:A*B,label:`${A}×${B}mm`};}
+    case 'round_bar':{const D=v('rb_D');if(!D)return null;return{area:Math.PI/4*D*D,label:`φ${D}mm`};}
+    case 'pipe':{const OD=v('pipe_OD'),ID=v('pipe_ID');if(!OD||!ID||ID>=OD)return null;return{area:Math.PI/4*(OD*OD-ID*ID),label:`OD${OD}/ID${ID}mm`};}
+    case 'sq_pipe':{const A=v('sqp_A'),B=v('sqp_B'),T=v('sqp_T');if(!A||!B||!T||2*T>=A||2*T>=B)return null;return{area:A*B-(A-2*T)*(B-2*T),label:`${A}×${B}×t${T}mm`};}
+    case 'plate':{const A=v('pl_A'),B=v('pl_B'),T=v('pl_T');if(!A||!B||!T)return null;return{area:A*B,thickness:T,isPlate:true,label:`${A}×${B}×t${T}mm`};}
+  }
+  return null;
+}
+function getDensity(){
+  if(currentMaterial==='custom'){const d=parseFloat(document.getElementById('custom_density').value);return(isNaN(d)||d<=0)?null:d;}
+  return densities[currentMaterial];
+}
+function autoCalc(){
+  const card=document.getElementById('result-card');
+  const ph=document.getElementById('result-placeholder');
+  const ct=document.getElementById('result-content');
+  const cs=getCrossSection(), density=getDensity();
+  if(!cs||!density){card.classList.remove('has-result');ph.style.display='block';ct.style.display='none';return;}
+  let mainValue,mainUnit='',unitWeight,areaText,lqText;
+  if(cs.isPlate){
+    const volCm3=cs.area*cs.thickness/1000;
+    const kgPer=volCm3*density/1000;
+    if(currentMode==='weight'){
+      unitWeight=kgPer; const total=kgPer*quantity;
+      mainValue=total>=1000?(total/1000).toFixed(3)+'t':total.toFixed(3)+'kg';
+      areaText=cs.area.toFixed(0)+' mm²'; lqText=`t${cs.thickness}mm × ${quantity}장`;
+    } else {
+      const tk=parseFloat(document.getElementById('target_kg').value);
+      if(!tk){card.classList.remove('has-result');ph.style.display='block';ct.style.display='none';return;}
+      const sheets=Math.ceil(tk/kgPer); mainValue=sheets; mainUnit='장';
+      unitWeight=kgPer; areaText=cs.area.toFixed(0)+' mm²'; lqText=`목표 ${tk}kg / 장당 ${kgPer.toFixed(3)}kg`;
+    }
+  } else {
+    if(currentMode==='weight'){
+      const L=parseFloat(document.getElementById('length_L').value);
+      if(!L){card.classList.remove('has-result');ph.style.display='block';ct.style.display='none';return;}
+      const volCm3=cs.area*L/1000; unitWeight=volCm3*density/1000;
+      const total=unitWeight*quantity;
+      mainValue=total>=1000?(total/1000).toFixed(4)+'t':total.toFixed(4)+'kg';
+      areaText=cs.area.toFixed(2)+' mm²'; lqText=`${L}mm × ${quantity}개`;
+    } else {
+      const tk=parseFloat(document.getElementById('target_kg').value);
+      if(!tk){card.classList.remove('has-result');ph.style.display='block';ct.style.display='none';return;}
+      const Lmm=(tk*1000*1000)/(cs.area*density); const Lm=Lmm/1000;
+      mainValue=Lmm>=1000?Lm.toFixed(3)+'m':Lmm.toFixed(1)+'mm';
+      unitWeight=(cs.area*Lmm/1000*density)/1000;
+      areaText=cs.area.toFixed(2)+' mm²'; lqText=`목표 ${tk}kg`;
+    }
+  }
+  card.classList.add('has-result'); ph.style.display='none'; ct.style.display='block';
+  document.getElementById('res-main-value').textContent=mainValue;
+  document.getElementById('res-main-unit').textContent=mainUnit;
+  document.getElementById('res-unit-weight').textContent=typeof unitWeight==='number'?unitWeight.toFixed(4)+' kg':'—';
+  document.getElementById('res-area').textContent=areaText;
+  document.getElementById('res-length-qty').textContent=lqText;
+  document.getElementById('res-density').textContent=density+' g/cm³';
+}
+function copyResult(){
+  const t=`[대신계산기]\n결과: ${document.getElementById('res-main-value').textContent}${document.getElementById('res-main-unit').textContent}\n단중: ${document.getElementById('res-unit-weight').textContent}\n단면적: ${document.getElementById('res-area').textContent}\n치수/수량: ${document.getElementById('res-length-qty').textContent}\n밀도: ${document.getElementById('res-density').textContent}`;
+  if(navigator.clipboard)navigator.clipboard.writeText(t);
+}
+
+// ═══════════════════════════════════════
+// 탭2: 롤 C값 (새 버전 - roll_c_calculator)
+// ═══════════════════════════════════════
+let rcCurrentTab = 'taper1';
+let rcCurrentUnit = 'mm';
+let rcRadiusMode = 'cr';
+
+function rcSwitchTab(tab) {
+  rcCurrentTab = tab;
+  document.querySelectorAll('.rc-tab-btn').forEach(b => {
+    const isActive = b.id === 'rc-tab-' + tab;
+    b.style.background = isActive ? 'var(--accent)' : 'none';
+    b.style.color = isActive ? '#fff' : 'var(--text2)';
+  });
+  document.getElementById('rc-result-card').style.display = 'none';
+  document.getElementById('rc-err-msg').style.display = 'none';
+  rcRenderCard();
+}
+
+function rcSetUnit(u) {
+  rcCurrentUnit = u;
+  document.querySelectorAll('.rc-unit-btn').forEach(b => {
+    b.style.borderColor = b.dataset.u === u ? 'var(--accent)' : 'var(--border)';
+    b.style.color = b.dataset.u === u ? 'var(--accent)' : 'var(--text2)';
+    b.style.background = b.dataset.u === u ? 'rgba(74,158,255,0.12)' : 'transparent';
+  });
+  document.getElementById('rc-result-card').style.display = 'none';
+  rcRenderCard();
+}
+
+function rcUnitSelector() {
+  return `<div class="section-label" style="margin-bottom:8px;">단위 설정</div>
+  <div style="display:flex;align-items:center;gap:8px;margin-bottom:14px;flex-wrap:wrap;">
+    <span style="font-size:13px;color:var(--text2);">단위:</span>
+    <div style="display:flex;gap:5px;flex-wrap:wrap;">
+      ${['mm','μm','inch','mil'].map(u=>`<button class="rc-unit-btn" data-u="${u}" onclick="rcSetUnit('${u}')" style="padding:6px 13px;border:1.5px solid ${u===rcCurrentUnit?'var(--accent)':'var(--border)'};border-radius:20px;background:${u===rcCurrentUnit?'rgba(74,158,255,0.12)':'transparent'};color:${u===rcCurrentUnit?'var(--accent)':'var(--text2)'};font-size:12px;cursor:pointer;transition:all 0.15s;">${u}</button>`).join('')}
+    </div>
+  </div>`;
+}
+
+function rcField(vname, label, id, placeholder) {
+  return `<div style="display:flex;flex-direction:column;gap:4px;">
+    <div style="font-size:13px;font-weight:700;color:var(--accent2);">${vname}</div>
+    <div style="font-size:11px;color:var(--text2);">${label}</div>
+    <div style="display:flex;align-items:stretch;background:var(--surface);border:1.5px solid var(--border);border-radius:8px;overflow:hidden;">
+      <input type="number" id="rc_${id}" placeholder="${placeholder}" step="any" inputmode="decimal" style="flex:1;background:transparent;border:none;padding:11px 12px;color:var(--text);font-size:16px;outline:none;min-width:0;">
+      <span style="padding:0 10px;color:var(--text2);font-size:12px;border-left:1px solid var(--border);display:flex;align-items:center;white-space:nowrap;">${rcCurrentUnit}</span>
+    </div>
+  </div>`;
+}
+
+function rcRenderCard() {
+  const card = document.getElementById('rc-main-card');
+  const renders = { taper1: rcRenderTaper1, taper2: rcRenderTaper2, radial: rcRenderRadial, radius: rcRenderRadius };
+  card.innerHTML = renders[rcCurrentTab]();
+}
+
+function rcRenderTaper1() {
+  const u = rcCurrentUnit;
+  return `${rcUnitSelector()}
+  <div class="section-label" style="margin-bottom:8px;">입력값</div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">
+    ${rcField('C1','C값 (엣지 C값)','c1','0.00')}
+    ${rcField('테이퍼거리','테이퍼 적용 거리','td1','0.00')}
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;">
+    ${rcField('롤 직경 Φ','기준 롤 직경','phi1','0.00')}
+    ${rcField('계산 간격','테이블 간격','step1','50')}
+  </div>
+  <button onclick="rcCalcTaper1()" style="width:100%;padding:15px;border:none;border-radius:10px;background:var(--accent);color:#fff;font-size:16px;font-weight:700;cursor:pointer;">계산 실행</button>`;
+}
+
+function rcRenderTaper2() {
+  return `${rcUnitSelector()}
+  <div class="section-label" style="margin-bottom:8px;">입력값</div>
+  <div style="display:flex;align-items:center;gap:8px;margin:6px 0 4px;"><span style="font-size:13px;color:var(--accent2);font-weight:700;white-space:nowrap;">구간 1</span><div style="flex:1;height:1px;background:var(--border);"></div></div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:8px;">
+    ${rcField('C1','1구간 C값','c1','0.00')}
+    ${rcField('테이퍼거리1','1구간 테이퍼 거리','td1','0.00')}
+  </div>
+  <div style="display:flex;align-items:center;gap:8px;margin:6px 0 4px;"><span style="font-size:13px;color:var(--accent);font-weight:700;white-space:nowrap;">구간 2</span><div style="flex:1;height:1px;background:var(--border);"></div></div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:8px;">
+    ${rcField('C2','2구간 C값','c2','0.00')}
+    ${rcField('테이퍼거리2','2구간 테이퍼 거리','td2','0.00')}
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;">
+    ${rcField('롤 직경 Φ','기준 롤 직경','phi2','0.00')}
+    ${rcField('계산 간격','테이블 간격','step2','50')}
+  </div>
+  <button onclick="rcCalcTaper2()" style="width:100%;padding:15px;border:none;border-radius:10px;background:var(--accent);color:#fff;font-size:16px;font-weight:700;cursor:pointer;">계산 실행</button>`;
+}
+
+function rcRenderRadial() {
+  return `${rcUnitSelector()}
+  <div class="section-label" style="margin-bottom:8px;">입력값</div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">
+    ${rcField('반경값 (C)','레디얼 반경값','rc','0.75')}
+    ${rcField('크라운거리 L','크라운 반길이 (중심~엣지)','rl','1050')}
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;">
+    ${rcField('롤 직경 Φ','기준 롤 직경','rphi','0.00')}
+    ${rcField('계산 간격','테이블 간격','rstep','50')}
+  </div>
+  <button onclick="rcCalcRadial()" style="width:100%;padding:15px;border:none;border-radius:10px;background:#d95f00;color:#fff;font-size:16px;font-weight:700;cursor:pointer;">계산 실행</button>`;
+}
+
+function rcRenderRadius() {
+  const isCR = rcRadiusMode === 'cr';
+  return `${rcUnitSelector()}
+  <div class="section-label" style="margin-bottom:8px;">계산 모드</div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:14px;">
+    <button onclick="rcSetRadiusMode('cr')" style="padding:11px;border:1.5px solid ${isCR?'var(--accent3)':'var(--border)'};border-radius:8px;background:${isCR?'rgba(46,204,113,0.12)':'transparent'};color:${isCR?'var(--accent3)':'var(--text2)'};font-size:12px;cursor:pointer;">C + L → 반지름 R</button>
+    <button onclick="rcSetRadiusMode('rc')" style="padding:11px;border:1.5px solid ${!isCR?'var(--accent3)':'var(--border)'};border-radius:8px;background:${!isCR?'rgba(46,204,113,0.12)':'transparent'};color:${!isCR?'var(--accent3)':'var(--text2)'};font-size:12px;cursor:pointer;">R + L → 크라운 C</button>
+  </div>
+  <div class="section-label" style="margin-bottom:8px;">입력값</div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;">
+    ${rcField('길이 (L)','롤 전체 길이','rL','2150')}
+    ${isCR ? rcField('크라운 (C)','크라운 값','rC','0.78615') : rcField('반지름 (R)','반지름 값','rR','734991')}
+  </div>
+  <button onclick="rcCalcRadius()" style="width:100%;padding:15px;border:none;border-radius:10px;background:var(--accent3);color:#0f1117;font-size:16px;font-weight:700;cursor:pointer;">계산 실행</button>`;
+}
+
+function rcSetRadiusMode(m) {
+  rcRadiusMode = m;
+  rcRenderCard();
+}
+
+function rcGetVal(id) {
+  const el = document.getElementById('rc_' + id);
+  if (!el) return null;
+  const v = parseFloat(el.value);
+  return isNaN(v) ? null : v;
+}
+
+function rcShowErr() {
+  const e = document.getElementById('rc-err-msg');
+  e.style.display = 'block';
+  setTimeout(() => e.style.display = 'none', 3000);
+}
+
+function rcShowResult(html) {
+  document.getElementById('rc-err-msg').style.display = 'none';
+  const rc = document.getElementById('rc-result-card');
+  rc.innerHTML = html;
+  rc.style.display = 'block';
+  rc.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function rcTableStyle() {
+  return `<style>
+    .rc-tbl{width:100%;border-collapse:collapse;font-size:13px;}
+    .rc-tbl th{background:var(--surface);color:var(--text2);padding:8px 10px;text-align:center;font-size:11px;border-bottom:1px solid var(--border);}
+    .rc-tbl td{padding:8px 10px;text-align:center;border-bottom:1px solid rgba(42,74,106,0.4);color:var(--text);}
+    .rc-tbl tr:last-child td{border-bottom:none;}
+    .rc-tbl tr:hover td{background:rgba(74,158,255,0.05);}
+    .rc-td-dist{color:var(--text2);}
+    .rc-td-val{color:var(--accent3);font-weight:600;}
+    .rc-td-seg1{color:#d95f00;font-weight:600;}
+    .rc-td-seg2{color:var(--accent);font-weight:600;}
+    .rc-formula{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:10px 12px;font-size:12px;color:var(--text2);margin-top:10px;line-height:2;white-space:pre-wrap;}
+    .rc-res-item{display:flex;flex-direction:column;gap:2px;}
+    .rc-rlabel{font-size:12px;color:var(--text2);}
+    .rc-rval{font-size:28px;font-weight:700;color:var(--accent3);}
+  </style>`;
+}
+
+function rcCalcTaper1() {
+  const c1=rcGetVal('c1'), td=rcGetVal('td1'), phi=rcGetVal('phi1');
+  const step=rcGetVal('step1')||50;
+  if(c1===null||td===null||phi===null){rcShowErr();return;}
+  const taper=c1/td;
+  const rows=[];
+  for(let d=0;d<=td+step*0.01;d+=step){
+    const dist=Math.min(d,td);
+    rows.push({dist:dist.toFixed(1),val:(taper*dist).toFixed(3)});
+    if(d>=td)break;
+  }
+  if(parseFloat(rows[rows.length-1].dist)<td) rows.push({dist:td.toFixed(1),val:c1.toFixed(3)});
+  const u=rcCurrentUnit;
+  const tbody=rows.map(r=>`<tr><td class="rc-td-dist">${r.dist}</td><td class="rc-td-val">${r.val}</td><td>${(phi-parseFloat(r.val)*2).toFixed(3)}</td></tr>`).join('');
+  rcShowResult(`${rcTableStyle()}
+    <div class="section-label" style="margin-bottom:10px;">1단 테이퍼 계산 결과</div>
+    <div style="display:flex;flex-wrap:wrap;gap:18px;margin-bottom:12px;">
+      <div class="rc-res-item"><span class="rc-rlabel">Taper</span><span class="rc-rval" style="font-size:20px">${taper.toFixed(6)}<span style="font-size:13px;color:var(--text2);margin-left:4px">${u}/${u}</span></span></div>
+      <div class="rc-res-item"><span class="rc-rlabel">최대 C</span><span class="rc-rval" style="font-size:20px">${c1.toFixed(3)}<span style="font-size:13px;color:var(--text2);margin-left:4px">${u}</span></span></div>
+    </div>
+    <div style="overflow-x:auto;"><table class="rc-tbl"><thead><tr><th>계산거리 (${u})</th><th>직경값 (${u})</th><th>실제직경 Φ (${u})</th></tr></thead><tbody>${tbody}</tbody></table></div>
+    <div class="rc-formula">직경값 = Taper × 계산거리\nTaper = C1 ÷ 테이퍼거리 = ${c1} ÷ ${td} = ${taper.toFixed(6)}\n실제직경 = Φ − 직경값 × 2</div>`);
+}
+
+function rcCalcTaper2() {
+  const c1=rcGetVal('c1'),td1=rcGetVal('td1'),c2=rcGetVal('c2'),td2=rcGetVal('td2'),phi=rcGetVal('phi2');
+  const step=rcGetVal('step2')||50;
+  if(c1===null||td1===null||c2===null||td2===null||phi===null){rcShowErr();return;}
+  const taper1=c1/td1, taper2=c2/td2;
+  const rows=[];
+  for(let d=0;d<=td1+step*0.01;d+=step){
+    const dist=Math.min(d,td1);
+    rows.push({dist:dist.toFixed(1),val:(taper1*dist).toFixed(3),seg:1});
+    if(d>=td1)break;
+  }
+  if(parseFloat(rows[rows.length-1].dist)<td1) rows.push({dist:td1.toFixed(1),val:c1.toFixed(3),seg:1});
+  const c1end=taper1*td1;
+  for(let d=step;d<=td2+step*0.01;d+=step){
+    const dist=Math.min(d,td2);
+    rows.push({dist:(td1+dist).toFixed(1),val:(c1end+taper2*dist).toFixed(3),seg:2});
+    if(d>=td2)break;
+  }
+  if(rows[rows.length-1].seg===2&&parseFloat(rows[rows.length-1].dist)<td1+td2)
+    rows.push({dist:(td1+td2).toFixed(1),val:(c1+c2).toFixed(3),seg:2});
+  const u=rcCurrentUnit;
+  const tbody=rows.map(r=>{
+    const cls=r.seg===1?'rc-td-seg1':'rc-td-seg2';
+    return `<tr><td class="rc-td-dist">${r.dist}</td><td class="${cls}">${r.val}</td><td>${(phi-parseFloat(r.val)*2).toFixed(3)}</td></tr>`;
+  }).join('');
+  rcShowResult(`${rcTableStyle()}
+    <div class="section-label" style="margin-bottom:10px;">2단 테이퍼 계산 결과</div>
+    <div style="display:flex;flex-wrap:wrap;gap:18px;margin-bottom:12px;">
+      <div class="rc-res-item"><span class="rc-rlabel">Taper1</span><span class="rc-rval" style="font-size:18px;color:#d95f00">${taper1.toFixed(6)}</span></div>
+      <div class="rc-res-item"><span class="rc-rlabel">Taper2</span><span class="rc-rval" style="font-size:18px">${taper2.toFixed(6)}</span></div>
+      <div class="rc-res-item"><span class="rc-rlabel">최대 C</span><span class="rc-rval" style="font-size:18px">${(c1+c2).toFixed(3)}<span style="font-size:13px;color:var(--text2);margin-left:4px">${u}</span></span></div>
+    </div>
+    <div style="overflow-x:auto;"><table class="rc-tbl"><thead><tr><th>계산거리 (${u})</th><th>직경값 (${u})</th><th>실제직경 Φ (${u})</th></tr></thead><tbody>${tbody}</tbody></table></div>
+    <div class="rc-formula">구간1: 직경값 = C1/td1 × 거리 = ${taper1.toFixed(6)} × 거리\n구간2: 직경값 = C1 + C2/td2 × (거리-td1)\n실제직경 = Φ − 직경값 × 2</div>`);
+}
+
+function rcCalcRadial() {
+  const C=rcGetVal('rc'),L=rcGetVal('rl'),phi=rcGetVal('rphi');
+  const step=rcGetVal('rstep')||50;
+  if(C===null||L===null||phi===null){rcShowErr();return;}
+  const rows=[];
+  for(let d=0;d<=L+step*0.01;d+=step){
+    const dist=Math.min(d,L);
+    rows.push({dist:dist.toFixed(1),val:(C*(dist*dist)/(L*L)).toFixed(3)});
+    if(d>=L)break;
+  }
+  if(parseFloat(rows[rows.length-1].dist)<L) rows.push({dist:L.toFixed(1),val:C.toFixed(3)});
+  const u=rcCurrentUnit;
+  const tbody=rows.map(r=>`<tr><td class="rc-td-dist">${r.dist}</td><td class="rc-td-val">${r.val}</td><td>${(phi-parseFloat(r.val)*2).toFixed(3)}</td></tr>`).join('');
+  rcShowResult(`${rcTableStyle()}
+    <div class="section-label" style="margin-bottom:10px;">레디얼 계산 결과</div>
+    <div style="display:flex;flex-wrap:wrap;gap:18px;margin-bottom:12px;">
+      <div class="rc-res-item"><span class="rc-rlabel">반경값 C</span><span class="rc-rval" style="font-size:20px;color:#d95f00">${C}<span style="font-size:13px;color:var(--text2);margin-left:4px">${u}</span></span></div>
+      <div class="rc-res-item"><span class="rc-rlabel">크라운거리 L</span><span class="rc-rval" style="font-size:20px;color:#d95f00">${L}<span style="font-size:13px;color:var(--text2);margin-left:4px">${u}</span></span></div>
+    </div>
+    <div style="overflow-x:auto;"><table class="rc-tbl"><thead><tr><th>계산거리 (${u})</th><th>레디얼 직경값 (${u})</th><th>실제직경 Φ (${u})</th></tr></thead><tbody>${tbody}</tbody></table></div>
+    <div class="rc-formula">레디얼 직경값(dist) = C × (dist² ÷ L²)\n= ${C} × (dist² ÷ ${L}²)\n실제직경 = Φ − 직경값 × 2</div>`);
+}
+
+function rcCalcRadius() {
+  const L=rcGetVal('rL');
+  if(L===null){rcShowErr();return;}
+  const u=rcCurrentUnit;
+  let result='';
+  if(rcRadiusMode==='cr'){
+    const C=rcGetVal('rC');
+    if(C===null){rcShowErr();return;}
+    const R=(L*L)/(8*C)+(C/2);
+    result=`${rcTableStyle()}
+      <div class="section-label" style="margin-bottom:10px;">반지름 계산 결과</div>
+      <div style="margin-bottom:12px;"><div class="rc-res-item"><span class="rc-rlabel">반지름 R</span><span class="rc-rval">${R.toFixed(3)}<span style="font-size:14px;color:var(--text2);margin-left:4px">${u}</span></span></div></div>
+      <div class="rc-formula">R = (L² ÷ 8C) + (C ÷ 2)\n= (${L}² ÷ 8×${C}) + (${C} ÷ 2)\n= ${(L*L/(8*C)).toFixed(3)} + ${(C/2).toFixed(3)}\n= ${R.toFixed(3)} ${u}</div>`;
+  } else {
+    const R=rcGetVal('rR');
+    if(R===null){rcShowErr();return;}
+    const disc=64*R*R-16*L*L;
+    if(disc<0){rcShowErr();return;}
+    const C1=(8*R-Math.sqrt(disc))/8, C2=(8*R+Math.sqrt(disc))/8;
+    const C=C1>0?C1:C2;
+    result=`${rcTableStyle()}
+      <div class="section-label" style="margin-bottom:10px;">크라운 계산 결과</div>
+      <div style="margin-bottom:12px;"><div class="rc-res-item"><span class="rc-rlabel">크라운 C</span><span class="rc-rval">${C.toFixed(5)}<span style="font-size:14px;color:var(--text2);margin-left:4px">${u}</span></span></div></div>
+      <div class="rc-formula">R = L²/(8C) + C/2  →  4C² − 8RC + L² = 0\nL=${L}, R=${R}\nC = (8R − √(64R² − 16L²)) ÷ 8\n= ${C.toFixed(5)} ${u}\n검증: R = (${L}²÷8×${C.toFixed(5)})+(${C.toFixed(5)}÷2) = ${((L*L/(8*C))+(C/2)).toFixed(3)}</div>`;
+  }
+  rcShowResult(result);
+}
+
+// 롤 C값 탭 초기화
+(function() {
+  if(document.getElementById('rc-main-card')) rcRenderCard();
+})();
+
+// ═══════════════════════════════════════
+// 탭3: 경도 환산 (ASTM E140 근사 보간)
+// ═══════════════════════════════════════
+// 환산표: [HRC, HRB, HB, HV, HS]
+// 출처: ASTM E140 Table 1 (탄소강·합금강)
+// HRB는 HRC<20 영역에서만 유효
+const HARDNESS_TABLE = [
+  [68,  null, 739, 940, 97],
+  [66,  null, 697, 883, 93],
+  [64,  null, 653, 820, 89],
+  [62,  null, 614, 772, 85],
+  [60,  null, 578, 723, 81],
+  [58,  null, 543, 678, 77],
+  [56,  null, 512, 639, 74],
+  [54,  null, 481, 599, 71],
+  [52,  null, 455, 567, 68],
+  [50,  null, 429, 534, 65],
+  [48,  null, 409, 508, 62],
+  [46,  null, 388, 482, 59],
+  [44,  null, 370, 460, 57],
+  [42,  null, 354, 440, 55],
+  [40,  null, 336, 418, 52],
+  [38,  null, 318, 396, 50],
+  [36,  null, 302, 377, 47],
+  [34,  null, 286, 356, 45],
+  [32,  null, 272, 339, 43],
+  [30,  null, 258, 321, 41],
+  [28,  null, 246, 306, 39],
+  [26,  null, 232, 289, 37],
+  [24,  null, 220, 274, 35],
+  [22,  null, 210, 261, 34],
+  [20,  null, 199, 248, 32],
+  [18,  100,  190, 237, 30],
+  [16,   98,  181, 226, 29],
+  [14,   96,  171, 213, 27],
+  [12,   94,  162, 203, 26],
+  [10,   93,  153, 191, 24],
+  [ 8,   91,  145, 181, 23],
+  [ 6,   89,  137, 171, 22],
+  [ 4,   87,  130, 162, 20],
+  [ 2,   85,  123, 154, 19],
+  [ 0,   83,  116, 145, 18],
+  [null,  80, 108, 135, null],
+  [null,  78, 101, 127, null],
+  [null,  76,  95, 119, null],
+  [null,  74,  90, 113, null],
+  [null,  72,  84, 105, null],
+  [null,  70,  80, 100, null],
+  [null,  68,  76,  95, null],
+  [null,  66,  72,  90, null],
+  [null,  64,  68,  85, null],
+  [null,  62,  64,  80, null],
+  [null,  60,  60,  75, null],
+  [null,  58,  57,  72, null],
+  [null,  56,  54,  68, null],
+  [null,  54,  51,  64, null],
+  [null,  52,  48,  60, null],
+  [null,  50,  45,  57, null],
+  [null,  48,  42,  53, null],
+  [null,  46,  40,  50, null],
+  [null,  41,  36,  45, null],
+];
+
+const H_IDX = {hrc:0, hrb:1, hb:2, hv:3, hs:4};
+const H_LABELS = ['HRC','HRB','HB','HV','HS'];
+const H_RANGES = ['20~68','41~100','95~739','94~940','20~97'];
+const H_STRENGTH = { // approximate tensile strength mapping via HB (MPa)
+  fn: hb => hb ? Math.round(hb * 3.45) : null
+};
+
+function interpolateHardness(srcIdx, srcVal) {
+  // Find rows where srcIdx column is not null and brackets srcVal
+  const rows = HARDNESS_TABLE.filter(r => r[srcIdx] !== null);
+  if(!rows.length) return null;
+
+  // Sort by srcIdx ascending
+  rows.sort((a,b) => a[srcIdx] - b[srcIdx]);
+
+  // Clamp check
+  if(srcVal < rows[0][srcIdx] || srcVal > rows[rows.length-1][srcIdx]) return null;
+
+  // Find bracket
+  let lo = rows[0], hi = rows[rows.length-1];
+  for(let i=0;i<rows.length-1;i++){
+    if(rows[i][srcIdx] <= srcVal && rows[i+1][srcIdx] >= srcVal){
+      lo = rows[i]; hi = rows[i+1]; break;
+    }
+  }
+  if(lo[srcIdx] === hi[srcIdx]) return lo;
+
+  const t = (srcVal - lo[srcIdx]) / (hi[srcIdx] - lo[srcIdx]);
+  const result = [];
+  for(let i=0;i<5;i++){
+    if(lo[i]===null && hi[i]===null){ result.push(null); continue; }
+    if(lo[i]===null){ result.push(hi[i]); continue; }
+    if(hi[i]===null){ result.push(lo[i]); continue; }
+    result.push(lo[i] + t*(hi[i]-lo[i]));
+  }
+  return result;
+}
+
+function calcHardness(src) {
+  const card = document.getElementById('hardness-result-card');
+  const ph = document.getElementById('hardness-placeholder');
+  const ct = document.getElementById('hardness-result-content');
+  const warnEl = document.getElementById('hardness-warning');
+
+  // Clear other fields
+  H_LABELS.forEach((_,i)=>{
+    const key = ['hrc','hrb','hb','hv','hs'][i];
+    if(key!==src) document.getElementById('h_'+key).value='';
+  });
+
+  const raw = parseFloat(document.getElementById('h_'+src).value);
+  if(isNaN(raw)||raw<=0){
+    card.classList.remove('has-result');ph.style.display='block';ct.style.display='none';warnEl.style.display='none';return;
+  }
+
+  const srcIdx = H_IDX[src];
+  const result = interpolateHardness(srcIdx, raw);
+
+  if(!result){
+    warnEl.style.display='flex';
+    document.getElementById('hardness-warning-text').textContent=`${H_LABELS[srcIdx]} ${raw} 은 유효 범위(${H_RANGES[srcIdx]})를 벗어났습니다.`;
+    card.classList.remove('has-result');ph.style.display='block';ct.style.display='none';return;
+  }
+  warnEl.style.display='none';
+
+  card.classList.add('has-result'); ph.style.display='none'; ct.style.display='block';
+  document.getElementById('h-source-val').textContent = raw.toFixed(1);
+  document.getElementById('h-source-unit').textContent = H_LABELS[srcIdx];
+
+  const hb = result[2];
+  const tensile = hb ? Math.round(hb * 3.45) : null;
+
+  const tbody = document.getElementById('hardness-tbody');
+  tbody.innerHTML='';
+  H_LABELS.forEach((label,i)=>{
+    const val = result[i];
+    const isSource = i===srcIdx;
+    const tr = document.createElement('tr');
+    if(isSource) tr.className='source-row';
+    const dispVal = val!==null ? (Number.isInteger(Math.round(val*10)/10) ? Math.round(val) : val.toFixed(1)) : '—';
+    tr.innerHTML=`<td><b style="color:${isSource?'var(--accent2)':'var(--text)'}">${label}</b></td><td class="val-cell">${dispVal}</td><td style="font-size:10px;color:var(--text2)">${H_RANGES[i]}</td><td style="font-size:10px;color:var(--text2)">${i===2&&tensile?tensile+' MPa':i===0&&val?strengthLabel(val):''}</td>`;
+    tbody.appendChild(tr);
+  });
+
+  // Tensile row
+  if(tensile){
+    const tr2=document.createElement('tr');
+    tr2.innerHTML=`<td colspan="2" style="color:var(--accent3);font-size:12px;font-weight:600">인장강도 (근사)</td><td colspan="2" style="color:var(--accent3);font-size:13px;font-weight:700">${tensile} MPa</td>`;
+    tbody.appendChild(tr2);
+  }
+}
+
+function strengthLabel(hrc){
+  if(hrc>=60) return '초경질';
+  if(hrc>=50) return '고경도';
+  if(hrc>=40) return '경화강';
+  if(hrc>=30) return '중경도';
+  if(hrc>=20) return '저경도';
+  return '';
+}
+
+function copyHardness(){
+  const src=document.getElementById('h-source-val').textContent;
+  const unit=document.getElementById('h-source-unit').textContent;
+  const rows=[...document.querySelectorAll('#hardness-tbody tr')].map(r=>{
+    const cells=[...r.querySelectorAll('td')];
+    return cells.map(c=>c.textContent.trim()).join('\t');
+  }).join('\n');
+  if(navigator.clipboard)navigator.clipboard.writeText(`[대신계산기 - 경도환산]\n기준: ${src} ${unit}\n${rows}`);
+}
+
+// ═══════════════════════════════════════
+// 탭4: 부피 계산
+// ═══════════════════════════════════════
+let currentVolShape='cylinder', volQty=1;
+
+function selectVolShape(shape,el){
+  currentVolShape=shape;
+  document.querySelectorAll('#page-volume .shape-btn').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+  ['cylinder','box','sphere','cone'].forEach(s=>document.getElementById('vol-dims-'+s).style.display=s===shape?'block':'none');
+  calcVolume();
+}
+function changeVolQty(d){volQty=Math.max(1,Math.min(9999,volQty+d));document.getElementById('vol-qty-display').textContent=volQty;calcVolume();}
+
+function calcVolume(){
+  const v=id=>{const el=document.getElementById(id);return el?parseFloat(el.value):NaN;};
+  const card=document.getElementById('vol-result-card');
+  const ph=document.getElementById('vol-result-placeholder');
+  const ct=document.getElementById('vol-result-content');
+
+  let volMm3=null, formulaText='';
+
+  switch(currentVolShape){
+    case 'cylinder':{
+      const D=v('vc_D'), H=v('vc_H'), ID=v('vc_ID');
+      if(!D||!H){resetVolResult();return;}
+      const outerVol=Math.PI/4*D*D*H;
+      let innerVol=0;
+      if(!isNaN(ID)&&ID>0&&ID<D) innerVol=Math.PI/4*ID*ID*H;
+      volMm3=outerVol-innerVol;
+      formulaText=innerVol>0?`π/4×(${D}²-${ID.toFixed(0)}²)×${H}`:`π/4×${D}²×${H}`;
+      document.getElementById('vf-cylinder').textContent=`V = ${fmtMm3(volMm3)}`;
+      break;
+    }
+    case 'box':{
+      const A=v('vb_A'),B=v('vb_B'),C=v('vb_C');
+      if(!A||!B||!C){resetVolResult();return;}
+      volMm3=A*B*C;
+      formulaText=`${A}×${B}×${C}`;
+      document.getElementById('vf-box').textContent=`V = ${fmtMm3(volMm3)}`;
+      break;
+    }
+    case 'sphere':{
+      const D=v('vs_D');
+      if(!D){resetVolResult();return;}
+      volMm3=4/3*Math.PI*Math.pow(D/2,3);
+      formulaText=`4/3×π×(${D}/2)³`;
+      document.getElementById('vf-sphere').textContent=`V = ${fmtMm3(volMm3)}`;
+      break;
+    }
+    case 'cone':{
+      const D=v('vco_D'),H=v('vco_H');
+      if(!D||!H){resetVolResult();return;}
+      volMm3=1/3*Math.PI/4*D*D*H;
+      formulaText=`1/3×π/4×${D}²×${H}`;
+      document.getElementById('vf-cone').textContent=`V = ${fmtMm3(volMm3)}`;
+      break;
+    }
+  }
+
+  if(!volMm3||volMm3<=0){resetVolResult();return;}
+
+  const totalMm3=volMm3*volQty;
+  const cm3=totalMm3/1000;
+  const liter=totalMm3/1000000;
+  const m3=totalMm3/1e9;
+
+  card.classList.add('has-result');ph.style.display='none';ct.style.display='block';
+
+  // Main display: pick best unit
+  let mainVal, mainUnit;
+  if(cm3>=1000){mainVal=(cm3/1000).toFixed(4);mainUnit='L';}
+  else if(cm3>=1){mainVal=cm3.toFixed(4);mainUnit='cm³';}
+  else{mainVal=totalMm3.toFixed(2);mainUnit='mm³';}
+
+  document.getElementById('vol-res-main').textContent=mainVal;
+  document.getElementById('vol-res-unit').textContent=mainUnit;
+  document.getElementById('vol-res-single').textContent=`${fmtMm3(volMm3)} (mm³)`;
+  document.getElementById('vol-res-mm3').textContent=totalMm3.toLocaleString('ko-KR',{maximumFractionDigits:2})+' mm³';
+  document.getElementById('vol-res-cm3').textContent=cm3.toFixed(4)+' cm³';
+  document.getElementById('vol-res-liter').textContent=liter.toFixed(6)+' L';
+  document.getElementById('vol-res-m3').textContent=m3.toFixed(9)+' m³';
+}
+
+function fmtMm3(v){
+  if(v>=1e9) return (v/1e9).toFixed(4)+'×10⁹';
+  if(v>=1e6) return (v/1e6).toFixed(4)+'×10⁶';
+  return v.toFixed(2);
+}
+
+function resetVolResult(){
+  const card=document.getElementById('vol-result-card');
+  card.classList.remove('has-result');
+  document.getElementById('vol-result-placeholder').style.display='block';
+  document.getElementById('vol-result-content').style.display='none';
+}
+
+function copyVolResult(){
+  const main=document.getElementById('vol-res-main').textContent;
+  const unit=document.getElementById('vol-res-unit').textContent;
+  const mm3=document.getElementById('vol-res-mm3').textContent;
+  const cm3=document.getElementById('vol-res-cm3').textContent;
+  const liter=document.getElementById('vol-res-liter').textContent;
+  const t=`[대신계산기 - 부피계산]\n결과: ${main} ${unit}\n${mm3}\n${cm3}\n${liter}`;
+  if(navigator.clipboard)navigator.clipboard.writeText(t);
+}
+</script>
+</body>
+</html>
